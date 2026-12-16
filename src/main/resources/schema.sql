@@ -20,3 +20,9 @@ CREATE TABLE IF NOT EXISTS leads (
 );
 
 CREATE INDEX IF NOT EXISTS idx_leads_merchant_created ON leads (merchant_id, created_at);
+
+-- 成交时间：只在状态首次变为 WON 时写入，离开 WON 时清空。
+-- 本周成交按 won_at 统计，避免对已成交线索补写备注（会刷新 updated_at）后被重复计入新一周。
+ALTER TABLE leads ADD COLUMN IF NOT EXISTS won_at TIMESTAMP WITH TIME ZONE;
+-- 旧数据回填：升级前已是 WON 的线索，以最后更新时间近似成交时间
+UPDATE leads SET won_at = updated_at WHERE status = 'WON' AND won_at IS NULL;

@@ -11,9 +11,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Repository
 public class LeadRepository {
@@ -80,7 +78,14 @@ public class LeadRepository {
     }
 
     public boolean updateStatus(long id, LeadStatus status, String note) {
-        return jdbc.sql("UPDATE leads SET status = :st, note = COALESCE(:note, note), updated_at = :now WHERE id = :id")
+        // won_at 只在"非 WON → WON"时写入；重复提交 WON（如补备注）保持原成交时间；离开 WON 时清空
+        return jdbc.sql("""
+                        UPDATE leads SET
+                            won_at = CASE WHEN :st <> 'WON' THEN NULL
+                                          WHEN status = 'WON' THEN won_at
+                                          ELSE :now END,
+                            status = :st, note = COALESCE(:note, note), updated_at = :now
+                        WHERE id = :id""")
                 .param("st", status.name())
                 .param("note", note)
                 .param("now", Timestamp.from(clock.instant()))
@@ -95,15 +100,13 @@ public class LeadRepository {
                 .query(Integer.class).single();
     }
 
-    /** 某商家在 [from, to) 时间段内被更新为各状态的线索数（用于统计成交）。 */
-    public Map<LeadStatus, Integer> countUpdatedByStatus(String merchantId, Instant from, Instant to) {
+    /** 某商家在 [from, to) 时间段内成交（状态变为 WON）且目前仍为 WON 的线索数。 */
+    public int countWon(String merchantId, Instant from, Instant to) {
         return jdbc.sql("""
-                        SELECT status, COUNT(*) AS c FROM leads
-                        WHERE merchant_id = :m AND updated_at >= :f AND updated_at < :t
-                        GROUP BY status""")
+                        SELECT COUNT(*) FROM leads
+                        WHERE merchant_id = :m AND status = 'WON' AND won_at >= :f AND won_at < :t""")
                 .param("m", merchantId).param("f", Timestamp.from(from)).param("t", Timestamp.from(to))
-                .query((rs, n) -> Map.entry(LeadStatus.valueOf(rs.getString("status")), rs.getInt("c")))
-                .list().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+                .query(Integer.class).single();
     }
 
     public int countByStatus(String merchantId, LeadStatus status) {

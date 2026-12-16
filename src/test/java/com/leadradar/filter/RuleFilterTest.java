@@ -43,4 +43,27 @@ class RuleFilterTest {
     void quanMeaningShopIsNotADistrict() {
         assertTrue(filter.matches(post("Tìm quán món Trung ngon giao tận nhà"), merchant));
     }
+
+    @Test
+    void sameDistrictWrittenAsAbbreviationStillMatches() {
+        assertTrue(filter.matches(post("Ship món Trung tới Q7 được không?"), merchant));
+        assertTrue(filter.matches(post("Tìm món Trung ở q.7"), merchant));
+        assertTrue(filter.matches(post("món trung district 7 delivery"), merchant));
+        assertTrue(filter.matches(post("7郡 có quán món Trung nào ngon"), merchant));
+    }
+
+    @Test
+    void districtNumberPrefixDoesNotMatch() {
+        var q1 = new Merchant("m2", "店", "中餐厅",
+                List.of("Quận 1"), List.of("món trung"), List.of(), null, "");
+        assertFalse(filter.matches(post("Tìm món Trung ở Quận 10"), q1));
+        assertTrue(filter.matches(post("Tìm món Trung ở Quận 1"), q1));
+    }
+
+    @Test
+    void namedAreaStillMatchesAlongsideOtherDistrictNumber() {
+        var pmh = new Merchant("m3", "店", "中餐厅",
+                List.of("Quận 7", "Phú Mỹ Hưng"), List.of("món trung"), List.of(), null, "");
+        assertTrue(filter.matches(post("món Trung gần Phú Mỹ Hưng, giáp quận 4"), pmh));
+    }
 }

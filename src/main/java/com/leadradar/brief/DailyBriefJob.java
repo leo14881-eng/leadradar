@@ -50,7 +50,7 @@ public class DailyBriefJob {
 
         int newToday = repo.countCreated(m.id(), dayStart, dayEnd);
         int pending = repo.countByStatus(m.id(), LeadStatus.NEW);
-        int wonThisWeek = repo.countUpdatedByStatus(m.id(), weekStart, dayEnd).getOrDefault(LeadStatus.WON, 0);
+        int wonThisWeek = repo.countWon(m.id(), weekStart, dayEnd);
 
         var sb = new StringBuilder();
         sb.append("📊 ").append(m.name()).append(" 今日简报（").append(today).append("）\n");

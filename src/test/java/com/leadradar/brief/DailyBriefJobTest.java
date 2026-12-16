@@ -11,10 +11,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -32,7 +30,7 @@ class DailyBriefJobTest {
 
         when(repo.countCreated("m1", dayStart, dayEnd)).thenReturn(5);
         when(repo.countByStatus("m1", LeadStatus.NEW)).thenReturn(2);
-        when(repo.countUpdatedByStatus(eq("m1"), eq(weekStart), eq(dayEnd))).thenReturn(Map.of(LeadStatus.WON, 3));
+        when(repo.countWon(eq("m1"), eq(weekStart), eq(dayEnd))).thenReturn(3);
 
         var job = new DailyBriefJob(new MerchantProperties(List.of(m)), repo, mock(Notifier.class), clock,
                 "Asia/Ho_Chi_Minh");
